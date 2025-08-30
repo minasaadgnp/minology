@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "611932388456",
+    "project_id": "minology-app",
+    "storage_bucket": "minology-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:611932388456:android:a030e8a00c7c7231c28fdd",
+        "android_client_info": {
+          "package_name": "com.android.application"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtgndj5pVuUzcSlZToQLoja2CT5ZnS9bI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
