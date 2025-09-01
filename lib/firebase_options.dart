@@ -65,5 +65,4 @@ class DefaultFirebaseOptions {
     projectId: 'minology-app',
     storageBucket: 'minology-app.firebasestorage.app',
   );
-
 }

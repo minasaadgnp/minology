@@ -4,7 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
-import 'student_lesson_list_screen.dart'; // استيراد الشاشة الجديدة
+import 'student_lesson_list_screen.dart';
+import 'student_profile_screen.dart'; // استيراد شاشة الملف الشخصي
 
 class StudentHomeScreen extends StatefulWidget {
   const StudentHomeScreen({super.key});
@@ -16,7 +17,7 @@ class StudentHomeScreen extends StatefulWidget {
 class _StudentHomeScreenState extends State<StudentHomeScreen> {
   final AuthService _authService = AuthService();
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  
+
   Future<DocumentSnapshot> _getStudentData() {
     final currentUser = FirebaseAuth.instance.currentUser;
     return _firestore.collection('Students').doc(currentUser!.uid).get();
@@ -28,10 +29,23 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       appBar: AppBar(
         title: const Text('المنهج الدراسي'),
         actions: [
+          // **الأيقونة الجديدة هنا**
+          IconButton(
+            icon: const Icon(Icons.person_outline),
+            tooltip: 'الملف الشخصي',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const StudentProfileScreen(),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => _authService.signOut(),
-          )
+          ),
         ],
       ),
       body: FutureBuilder<DocumentSnapshot>(
@@ -40,11 +54,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           if (studentSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          if (studentSnapshot.hasError || !studentSnapshot.hasData || !studentSnapshot.data!.exists) {
+          if (studentSnapshot.hasError ||
+              !studentSnapshot.hasData ||
+              !studentSnapshot.data!.exists) {
             return const Center(child: Text('لم نتمكن من العثور على بياناتك'));
           }
 
-          final studentData = studentSnapshot.data!.data() as Map<String, dynamic>;
+          final studentData =
+              studentSnapshot.data!.data() as Map<String, dynamic>;
           final classId = studentData['classId'];
 
           return StreamBuilder<QuerySnapshot>(
@@ -58,9 +75,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (!unitSnapshot.hasData || unitSnapshot.data!.docs.isEmpty) {
-                return const Center(child: Text('لا يوجد منهج دراسي متاح لهذا الصف بعد.'));
+                return const Center(
+                  child: Text('لا يوجد منهج دراسي متاح لهذا الصف بعد.'),
+                );
               }
-              
+
               final units = unitSnapshot.data!.docs;
 
               return ListView.builder(
@@ -73,9 +92,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   return Card(
                     margin: const EdgeInsets.all(10),
                     child: ListTile(
-                      title: Text(unitName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                      title: Text(
+                        unitName,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
+                      ),
                       trailing: const Icon(Icons.arrow_forward_ios),
-                      // **التعديل هنا**
                       onTap: () {
                         Navigator.push(
                           context,

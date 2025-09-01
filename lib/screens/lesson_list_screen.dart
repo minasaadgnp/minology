@@ -2,7 +2,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'quiz_list_screen.dart'; // استيراد شاشة الاختبارات الجديدة
+import 'quiz_list_screen.dart';
 
 class LessonListScreen extends StatefulWidget {
   final String classId;
@@ -24,7 +24,45 @@ class _LessonListScreenState extends State<LessonListScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final TextEditingController _lessonNameController = TextEditingController();
 
+  Future<void> _showDeleteLessonConfirmationDialog(
+    String lessonId,
+    String lessonName,
+  ) async {
+    // ... (هذه الدالة تبقى كما هي)
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('تأكيد الحذف'),
+          content: Text('هل أنت متأكد أنك تريد حذف درس "$lessonName"؟'),
+          actions: [
+            TextButton(
+              child: const Text('إلغاء'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text('حذف'),
+              onPressed: () async {
+                await _firestore
+                    .collection('Classes')
+                    .doc(widget.classId)
+                    .collection('Units')
+                    .doc(widget.unitId)
+                    .collection('Lessons')
+                    .doc(lessonId)
+                    .delete();
+                if (mounted) Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _showAddLessonDialog() {
+    // ... (هذه الدالة تبقى كما هي ما عدا جزء الإضافة)
     showDialog(
       context: context,
       builder: (context) {
@@ -47,11 +85,18 @@ class _LessonListScreenState extends State<LessonListScreen> {
               child: const Text('إضافة'),
               onPressed: () {
                 if (_lessonNameController.text.isNotEmpty) {
+                  // **التعديل هنا**: إضافة الطابع الزمني
                   _firestore
-                      .collection('Classes').doc(widget.classId)
-                      .collection('Units').doc(widget.unitId)
+                      .collection('Classes')
+                      .doc(widget.classId)
+                      .collection('Units')
+                      .doc(widget.unitId)
                       .collection('Lessons')
-                      .add({'name': _lessonNameController.text.trim()});
+                      .add({
+                        'name': _lessonNameController.text.trim(),
+                        'createdAt':
+                            FieldValue.serverTimestamp(), // إضافة وقت الإنشاء
+                      });
                   _lessonNameController.clear();
                   Navigator.of(context).pop();
                 }
@@ -66,15 +111,16 @@ class _LessonListScreenState extends State<LessonListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.unitName),
-      ),
+      appBar: AppBar(title: Text(widget.unitName)),
       body: StreamBuilder<QuerySnapshot>(
+        // **التعديل هنا**: الترتيب حسب وقت الإنشاء
         stream: _firestore
-            .collection('Classes').doc(widget.classId)
-            .collection('Units').doc(widget.unitId)
+            .collection('Classes')
+            .doc(widget.classId)
+            .collection('Units')
+            .doc(widget.unitId)
             .collection('Lessons')
-            .orderBy('name')
+            .orderBy('createdAt', descending: false)
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -95,9 +141,22 @@ class _LessonListScreenState extends State<LessonListScreen> {
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                 child: ListTile(
                   title: Text(lessonName),
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () {
+                          _showDeleteLessonConfirmationDialog(
+                            lessonId,
+                            lessonName,
+                          );
+                        },
+                      ),
+                      const Icon(Icons.arrow_forward_ios),
+                    ],
+                  ),
                   onTap: () {
-                    // **التعديل هنا**
                     Navigator.push(
                       context,
                       MaterialPageRoute(

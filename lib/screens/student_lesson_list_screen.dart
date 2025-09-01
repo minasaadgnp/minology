@@ -19,9 +19,7 @@ class StudentLessonListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(unitName),
-      ),
+      appBar: AppBar(title: Text(unitName)),
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('Classes')
@@ -36,7 +34,9 @@ class StudentLessonListScreen extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('لا توجد دروس متاحة في هذه الوحدة بعد.'));
+            return const Center(
+              child: Text('لا توجد دروس متاحة في هذه الوحدة بعد.'),
+            );
           }
           final lessons = snapshot.data!.docs;
           return ListView.builder(

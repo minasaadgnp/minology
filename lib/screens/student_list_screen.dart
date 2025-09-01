@@ -43,17 +43,23 @@ class _StudentListScreenState extends State<StudentListScreen> {
                   TextFormField(
                     controller: nameController,
                     decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (value) => value!.isEmpty ? 'Enter a name' : null,
+                    validator: (value) =>
+                        value!.isEmpty ? 'Enter a name' : null,
                   ),
                   TextFormField(
                     controller: emailController,
                     decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (value) => value!.isEmpty ? 'Enter an email' : null,
+                    validator: (value) =>
+                        value!.isEmpty ? 'Enter an email' : null,
                   ),
                   TextFormField(
                     controller: passwordController,
-                    decoration: const InputDecoration(labelText: 'Temporary Password'),
-                    validator: (value) => value!.length < 6 ? 'Password must be at least 6 characters' : null,
+                    decoration: const InputDecoration(
+                      labelText: 'Temporary Password',
+                    ),
+                    validator: (value) => value!.length < 6
+                        ? 'Password must be at least 6 characters'
+                        : null,
                   ),
                 ],
               ),
@@ -68,7 +74,12 @@ class _StudentListScreenState extends State<StudentListScreen> {
               child: const Text('Create'),
               onPressed: () async {
                 if (formKey.currentState!.validate()) {
-                  showDialog(context: context, builder: (context) => const Center(child: CircularProgressIndicator()), barrierDismissible: false);
+                  showDialog(
+                    context: context,
+                    builder: (context) =>
+                        const Center(child: CircularProgressIndicator()),
+                    barrierDismissible: false,
+                  );
 
                   final result = await _authService.createStudentAccount(
                     email: emailController.text.trim(),
@@ -78,12 +89,15 @@ class _StudentListScreenState extends State<StudentListScreen> {
                   );
 
                   Navigator.of(context).pop();
-                  
+
                   if (result == null) {
                     Navigator.of(context).pop();
                   } else {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(result), backgroundColor: Colors.red),
+                      SnackBar(
+                        content: Text(result),
+                        backgroundColor: Colors.red,
+                      ),
                     );
                   }
                 }
@@ -95,21 +109,21 @@ class _StudentListScreenState extends State<StudentListScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('طلاب ${widget.className}'),
-      ),
+      appBar: AppBar(title: Text('طلاب ${widget.className}')),
       body: StreamBuilder<QuerySnapshot>(
         // **التغيير هنا**: نقوم بالبحث في المجموعة الرئيسية
         stream: _firestore
             .collection('Students')
-            .where('classId', isEqualTo: widget.classId) // فلترة الطلاب حسب الصف
+            .where(
+              'classId',
+              isEqualTo: widget.classId,
+            ) // فلترة الطلاب حسب الصف
             .snapshots(),
         builder: (context, snapshot) {
-           if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
@@ -125,14 +139,17 @@ class _StudentListScreenState extends State<StudentListScreen> {
               final studentDoc = students[index];
               final data = studentDoc.data() as Map<String, dynamic>;
               final studentName = data['name'] ?? 'لا يوجد اسم';
-              final studentEmail = data.containsKey('email') 
-                  ? data['email'] 
+              final studentEmail = data.containsKey('email')
+                  ? data['email']
                   : 'لا يوجد بريد إلكتروني';
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                 child: ListTile(
                   leading: const Icon(Icons.person),
-                  title: Text(studentName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  title: Text(
+                    studentName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   subtitle: Text(studentEmail),
                 ),
               );

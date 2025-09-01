@@ -11,13 +11,17 @@ class QuizManagementScreen extends StatelessWidget {
     return Scaffold(
       body: StreamBuilder<QuerySnapshot>(
         // This stream shows ALL quizzes from ALL lessons, which is good for an overview
-        stream: FirebaseFirestore.instance.collectionGroup('Quizzes').snapshots(),
+        stream: FirebaseFirestore.instance
+            .collectionGroup('Quizzes')
+            .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('لا توجد اختبارات. قم بإنشاء اختبار جديد!'));
+            return const Center(
+              child: Text('لا توجد اختبارات. قم بإنشاء اختبار جديد!'),
+            );
           }
           if (snapshot.hasError) {
             return const Center(child: Text('حدث خطأ ما.'));
@@ -37,7 +41,10 @@ class QuizManagementScreen extends StatelessWidget {
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                 child: ListTile(
-                  title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  title: Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   subtitle: Text('عدد الأسئلة: $questionCount'),
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: () {

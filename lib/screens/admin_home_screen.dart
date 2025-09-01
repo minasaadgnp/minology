@@ -43,18 +43,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => _authService.signOut(),
-          )
+          ),
         ],
       ),
-      body: Center(
-        child: _widgetOptions.elementAt(_selectedIndex),
-      ),
+      body: Center(child: _widgetOptions.elementAt(_selectedIndex)),
       bottomNavigationBar: BottomNavigationBar(
         items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.school),
-            label: 'الصفوف',
-          ),
+          BottomNavigationBarItem(icon: Icon(Icons.school), label: 'الصفوف'),
           BottomNavigationBarItem(
             icon: Icon(Icons.library_books),
             label: 'بنك الأسئلة',

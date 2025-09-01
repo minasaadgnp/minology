@@ -18,15 +18,21 @@ class AuthService {
     return doc.exists;
   }
 
-  Future<UserCredential?> signInWithEmailAndPassword(String email, String password) async {
+  Future<UserCredential?> signInWithEmailAndPassword(
+    String email,
+    String password,
+  ) async {
     try {
-      return await _auth.signInWithEmailAndPassword(email: email, password: password);
+      return await _auth.signInWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
     } catch (e) {
       print("Sign In Error: ${e.toString()}");
       return null;
     }
   }
-  
+
   // --- تم تعديل هذه الدالة ---
   Future<String?> createStudentAccount({
     required String email,
@@ -40,30 +46,28 @@ class AuthService {
         options: Firebase.app().options,
       );
 
-      UserCredential userCredential = await FirebaseAuth.instanceFor(app: tempApp)
-          .createUserWithEmailAndPassword(email: email, password: password);
-      
+      UserCredential userCredential = await FirebaseAuth.instanceFor(
+        app: tempApp,
+      ).createUserWithEmailAndPassword(email: email, password: password);
+
       User? newUser = userCredential.user;
 
       if (newUser != null) {
         // **التغيير هنا**: الحفظ في المجموعة الرئيسية الجديدة
-        await _firestore
-            .collection('Students')
-            .doc(newUser.uid) 
-            .set({
-              'name': name,
-              'email': email,
-              'uid': newUser.uid,
-              'classId': classId, // حفظ معرف الصف هنا
-            });
+        await _firestore.collection('Students').doc(newUser.uid).set({
+          'name': name,
+          'email': email,
+          'uid': newUser.uid,
+          'classId': classId, // حفظ معرف الصف هنا
+        });
 
         await tempApp.delete();
-        return null; 
+        return null;
       }
       await tempApp.delete();
       return "Failed to create user object.";
     } on FirebaseAuthException catch (e) {
-      return e.message; 
+      return e.message;
     } catch (e) {
       return e.toString();
     }

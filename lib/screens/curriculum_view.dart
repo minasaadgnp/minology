@@ -2,7 +2,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'lesson_list_screen.dart'; // استيراد شاشة الدروس الجديدة
+import 'lesson_list_screen.dart';
 
 class CurriculumView extends StatefulWidget {
   final String classId;
@@ -16,7 +16,43 @@ class _CurriculumViewState extends State<CurriculumView> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final TextEditingController _unitNameController = TextEditingController();
 
+  Future<void> _showDeleteUnitConfirmationDialog(
+    String unitId,
+    String unitName,
+  ) async {
+    // ... (هذه الدالة تبقى كما هي)
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('تأكيد الحذف'),
+          content: Text('هل أنت متأكد أنك تريد حذف وحدة "$unitName"؟'),
+          actions: [
+            TextButton(
+              child: const Text('إلغاء'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text('حذف'),
+              onPressed: () async {
+                await _firestore
+                    .collection('Classes')
+                    .doc(widget.classId)
+                    .collection('Units')
+                    .doc(unitId)
+                    .delete();
+                if (mounted) Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   void _showAddUnitDialog() {
+    // ... (هذه الدالة تبقى كما هي ما عدا جزء الإضافة)
     showDialog(
       context: context,
       builder: (context) {
@@ -39,11 +75,16 @@ class _CurriculumViewState extends State<CurriculumView> {
               child: const Text('إضافة'),
               onPressed: () {
                 if (_unitNameController.text.isNotEmpty) {
+                  // **التعديل هنا**: إضافة الطابع الزمني
                   _firestore
                       .collection('Classes')
                       .doc(widget.classId)
                       .collection('Units')
-                      .add({'name': _unitNameController.text.trim()});
+                      .add({
+                        'name': _unitNameController.text.trim(),
+                        'createdAt':
+                            FieldValue.serverTimestamp(), // إضافة وقت الإنشاء
+                      });
                   _unitNameController.clear();
                   Navigator.of(context).pop();
                 }
@@ -59,11 +100,12 @@ class _CurriculumViewState extends State<CurriculumView> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: StreamBuilder<QuerySnapshot>(
+        // **التعديل هنا**: الترتيب حسب وقت الإنشاء
         stream: _firestore
             .collection('Classes')
             .doc(widget.classId)
             .collection('Units')
-            .orderBy('name')
+            .orderBy('createdAt', descending: false) // false تعني القديم أولاً
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -83,10 +125,23 @@ class _CurriculumViewState extends State<CurriculumView> {
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                 child: ListTile(
-                  title: Text(unitName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  title: Text(
+                    unitName,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () {
+                          _showDeleteUnitConfirmationDialog(unitId, unitName);
+                        },
+                      ),
+                      const Icon(Icons.arrow_forward_ios),
+                    ],
+                  ),
                   onTap: () {
-                    // **التعديل هنا**
                     Navigator.push(
                       context,
                       MaterialPageRoute(

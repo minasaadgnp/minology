@@ -23,7 +23,9 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text('لا توجد أسئلة بعد. أضف سؤالاً جديدًا!'));
+            return const Center(
+              child: Text('لا توجد أسئلة بعد. أضف سؤالاً جديدًا!'),
+            );
           }
           if (snapshot.hasError) {
             return const Center(child: Text('حدث خطأ ما.'));
@@ -35,7 +37,8 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
             itemCount: questions.length,
             itemBuilder: (context, index) {
               final questionDoc = questions[index];
-              final questionText = questionDoc['questionText'] ?? 'لا يوجد نص للسؤال';
+              final questionText =
+                  questionDoc['questionText'] ?? 'لا يوجد نص للسؤال';
               // سنعرض فقط نص السؤال حاليًا للتبسيط
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),

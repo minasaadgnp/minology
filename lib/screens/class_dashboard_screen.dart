@@ -32,7 +32,7 @@ class ClassDashboardScreen extends StatelessWidget {
           children: [
             // الواجهة الأولى: عرض المنهج (الوحدات والدروس)
             CurriculumView(classId: classId),
-            
+
             // الواجهة الثانية: عرض قائمة الطلاب
             StudentListScreen(classId: classId, className: className),
           ],

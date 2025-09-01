@@ -28,17 +28,21 @@ class _CreateQuizScreenState extends State<CreateQuizScreen> {
   Future<void> _createQuiz() async {
     if (_formKey.currentState!.validate()) {
       setState(() => _isLoading = true);
-      
+
       try {
         await FirebaseFirestore.instance
-            .collection('Classes').doc(widget.classId)
-            .collection('Units').doc(widget.unitId)
-            .collection('Lessons').doc(widget.lessonId)
+            .collection('Classes')
+            .doc(widget.classId)
+            .collection('Units')
+            .doc(widget.unitId)
+            .collection('Lessons')
+            .doc(widget.lessonId)
             .collection('Quizzes')
             .add({
               'title': _titleController.text.trim(),
               'durationInMinutes': int.parse(_durationController.text.trim()),
               'questionIds': [], // قائمة فارغة مبدئيًا
+              'isLocked': true, // **الإضافة الجديدة هنا**
             });
 
         if (mounted) {
@@ -46,9 +50,9 @@ class _CreateQuizScreenState extends State<CreateQuizScreen> {
         }
       } catch (e) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حدث خطأ: ${e.toString()}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('حدث خطأ: ${e.toString()}')));
       }
     }
   }
@@ -65,7 +69,7 @@ class _CreateQuizScreenState extends State<CreateQuizScreen> {
           ),
         ],
       ),
-      body: _isLoading 
+      body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Form(
               key: _formKey,
@@ -74,15 +78,23 @@ class _CreateQuizScreenState extends State<CreateQuizScreen> {
                 children: [
                   TextFormField(
                     controller: _titleController,
-                    decoration: const InputDecoration(labelText: 'عنوان الاختبار', border: OutlineInputBorder()),
-                    validator: (value) => value!.isEmpty ? 'الرجاء إدخال العنوان' : null,
+                    decoration: const InputDecoration(
+                      labelText: 'عنوان الاختبار',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: (value) =>
+                        value!.isEmpty ? 'الرجاء إدخال العنوان' : null,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _durationController,
-                    decoration: const InputDecoration(labelText: 'مدة الاختبار (بالدقائق)', border: OutlineInputBorder()),
+                    decoration: const InputDecoration(
+                      labelText: 'مدة الاختبار (بالدقائق)',
+                      border: OutlineInputBorder(),
+                    ),
                     keyboardType: TextInputType.number,
-                    validator: (value) => value!.isEmpty ? 'الرجاء إدخال المدة' : null,
+                    validator: (value) =>
+                        value!.isEmpty ? 'الرجاء إدخال المدة' : null,
                   ),
                 ],
               ),

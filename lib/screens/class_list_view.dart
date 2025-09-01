@@ -2,7 +2,7 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'class_dashboard_screen.dart'; // استيراد الشاشة الجديدة
+import 'class_dashboard_screen.dart';
 
 class ClassListView extends StatefulWidget {
   const ClassListView({super.key});
@@ -15,7 +15,42 @@ class _ClassListViewState extends State<ClassListView> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final TextEditingController _classNameController = TextEditingController();
 
+  // --- **دالة جديدة لعرض نافذة تأكيد الحذف** ---
+  Future<void> _showDeleteConfirmationDialog(
+    String classId,
+    String className,
+  ) async {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('تأكيد الحذف'),
+          content: Text(
+            'هل أنت متأكد أنك تريد حذف صف "$className"؟ سيتم حذف كل ما يتعلق به من وحدات ودروس واختبارات بشكل دائم.',
+          ),
+          actions: [
+            TextButton(
+              child: const Text('إلغاء'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text('حذف'),
+              onPressed: () async {
+                // ملاحظة: حذف المجموعات الفرعية يتطلب كودًا أكثر تعقيدًا (Cloud Function)
+                // حاليًا سنقوم بحذف مستند الصف فقط.
+                await _firestore.collection('Classes').doc(classId).delete();
+                if (mounted) Navigator.of(context).pop();
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _showAddClassDialog() async {
+    // ... (هذه الدالة تبقى كما هي بدون تغيير)
     showDialog(
       context: context,
       builder: (context) {
@@ -90,9 +125,6 @@ class _ClassListViewState extends State<ClassListView> {
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return const Center(child: Text('لا توجد صفوف. أضف صفًا جديدًا!'));
           }
-          if (snapshot.hasError) {
-            return const Center(child: Text('حدث خطأ ما.'));
-          }
           final classes = snapshot.data!.docs;
           return ListView.builder(
             itemCount: classes.length,
@@ -104,10 +136,24 @@ class _ClassListViewState extends State<ClassListView> {
               return Card(
                 margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
                 child: ListTile(
-                  title: Text(className, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  trailing: const Icon(Icons.arrow_forward_ios),
+                  title: Text(
+                    className,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  // **التعديل هنا**: تغيير trailing لإضافة زر الحذف
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () {
+                          _showDeleteConfirmationDialog(classId, className);
+                        },
+                      ),
+                      const Icon(Icons.arrow_forward_ios),
+                    ],
+                  ),
                   onTap: () {
-                    // **التعديل هنا**
                     Navigator.push(
                       context,
                       MaterialPageRoute(

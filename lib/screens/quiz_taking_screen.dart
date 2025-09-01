@@ -4,14 +4,10 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'results_screen.dart'; // استيراد شاشة النتيجة
+import 'detailed_results_screen.dart';
 
 class QuizTakingScreen extends StatefulWidget {
-  final String classId;
-  final String unitId;
-  final String lessonId;
-  final String quizId;
-  final String quizTitle;
+  final String classId, unitId, lessonId, quizId, quizTitle;
 
   const QuizTakingScreen({
     super.key,
@@ -30,7 +26,7 @@ class _QuizTakingScreenState extends State<QuizTakingScreen> {
   bool _isLoading = true;
   List<DocumentSnapshot> _questions = [];
   int _currentQuestionIndex = 0;
-  final Map<String, int> _selectedAnswers = {};
+  final Map<String, int> _studentAnswers = {};
   
   Timer? _timer;
   int _durationInSeconds = 0;
@@ -97,30 +93,44 @@ class _QuizTakingScreenState extends State<QuizTakingScreen> {
 
   // --- **تم تعديل هذه الدالة بالكامل** ---
   Future<void> _submitQuiz() async {
-    _timer?.cancel(); // إيقاف المؤقت
-
-    // 1. حساب النتيجة
+    _timer?.cancel();
     int score = 0;
+    
+    // 1. إنشاء قائمة الإجابات المفصلة
+    List<Map<String, dynamic>> detailedAnswers = [];
+
     for (var question in _questions) {
       final questionId = question.id;
       final correctAnswerIndex = question['correctAnswerIndex'];
-      final selectedAnswerIndex = _selectedAnswers[questionId];
+      final selectedAnswerIndex = _studentAnswers[questionId];
+      final bool isCorrect = correctAnswerIndex == selectedAnswerIndex;
 
-      if (correctAnswerIndex == selectedAnswerIndex) {
+      if (isCorrect) {
         score++;
       }
+
+      detailedAnswers.add({
+        'questionId': questionId,
+        'selectedAnswerIndex': selectedAnswerIndex,
+        'correctAnswerIndex': correctAnswerIndex,
+        'isCorrect': isCorrect,
+      });
     }
 
-    // 2. حفظ النتيجة في Firestore
+    // 2. حفظ النتيجة مع ورقة الإجابة المفصلة
     final studentId = FirebaseAuth.instance.currentUser?.uid;
     if (studentId != null) {
       await FirebaseFirestore.instance.collection('Results').add({
         'studentId': studentId,
         'quizId': widget.quizId,
         'quizTitle': widget.quizTitle,
+        'classId': widget.classId, // إضافة معرف الصف
+        'unitId': widget.unitId,   // إضافة معرف الوحدة
+        'lessonId': widget.lessonId, // إضافة معرف الدرس
         'score': score,
         'totalQuestions': _questions.length,
         'submittedAt': FieldValue.serverTimestamp(),
+        'answers': detailedAnswers, // **الإضافة الجديدة هنا**
       });
     }
 
@@ -129,9 +139,11 @@ class _QuizTakingScreenState extends State<QuizTakingScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) => ResultsScreen(
+          builder: (context) => DetailedResultsScreen(
             score: score,
             totalQuestions: _questions.length,
+            questions: _questions,
+            selectedAnswers: _studentAnswers,
           ),
         ),
       );
@@ -144,7 +156,6 @@ class _QuizTakingScreenState extends State<QuizTakingScreen> {
     if (_isLoading) {
       return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
     }
-
     if (_questions.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.quizTitle)),
@@ -156,62 +167,127 @@ class _QuizTakingScreenState extends State<QuizTakingScreen> {
     final questionId = currentQuestion.id;
     final options = List<String>.from(currentQuestion['options']);
     String timeRemaining = '${(_durationInSeconds ~/ 60).toString().padLeft(2, '0')}:${(_durationInSeconds % 60).toString().padLeft(2, '0')}';
+    
+    Widget buildProgressBar() {
+       return SingleChildScrollView(
+         scrollDirection: Axis.horizontal,
+         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(_questions.length, (index) {
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: index == _currentQuestionIndex ? Colors.blue : Colors.grey[200],
+                border: _studentAnswers.containsKey(_questions[index].id) 
+                         ? Border.all(color: Colors.blue, width: 2) 
+                         : null,
+              ),
+              child: Center(
+                child: Text(
+                  '${index + 1}',
+                  style: TextStyle(
+                    color: index == _currentQuestionIndex ? Colors.white : Colors.black,
+                    fontWeight: FontWeight.bold
+                  ),
+                ),
+              ),
+            );
+          }),
+               ),
+       );
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.quizTitle),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(4.0),
-          child: LinearProgressIndicator(value: (_currentQuestionIndex + 1) / _questions.length),
-        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(
+              children: [
+                const Icon(Icons.timer_outlined),
+                const SizedBox(width: 4),
+                Text(timeRemaining, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: ListView(
+        child: Column(
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('السؤال ${_currentQuestionIndex + 1} من ${_questions.length}', style: const TextStyle(fontSize: 16)),
-                Text(timeRemaining, style: const TextStyle(fontSize: 16, color: Colors.red, fontWeight: FontWeight.bold)),
-              ],
+            buildProgressBar(),
+            const SizedBox(height: 24),
+            Text(currentQuestion['questionText'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.right),
+            const SizedBox(height: 24),
+            Expanded(
+              child: ListView.builder(
+                itemCount: options.length,
+                itemBuilder: (context, index) {
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    child: RadioListTile<int>(
+                      title: Text(options[index], style: const TextStyle(fontSize: 16)),
+                      value: index,
+                      groupValue: _studentAnswers[questionId],
+                      onChanged: (value) {
+                        setState(() {
+                          _studentAnswers[questionId] = value!;
+                        });
+                      },
+                    ),
+                  );
+                },
+              ),
             ),
-            const SizedBox(height: 20),
-            Text(currentQuestion['questionText'], style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 20),
-            ...List.generate(options.length, (index) {
-              return RadioListTile<int>(
-                title: Text(options[index]),
-                value: index,
-                groupValue: _selectedAnswers[questionId],
-                onChanged: (value) => setState(() => _selectedAnswers[questionId] = value!),
-              );
-            }),
-            const SizedBox(height: 20),
-            if (_currentQuestionIndex == _questions.length - 1)
-              ElevatedButton(
-                onPressed: _submitQuiz,
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, padding: const EdgeInsets.symmetric(vertical: 15)),
-                child: const Text('تسليم الاختبار', style: TextStyle(fontSize: 18)),
-              )
           ],
         ),
       ),
       bottomNavigationBar: BottomAppBar(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            TextButton.icon(
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('السابق'),
-              onPressed: _currentQuestionIndex > 0 ? () => setState(() => _currentQuestionIndex--) : null,
-            ),
-            TextButton.icon(
-              icon: const Icon(Icons.arrow_forward),
-              label: const Text('التالي'),
-              onPressed: _currentQuestionIndex < _questions.length - 1 ? () => setState(() => _currentQuestionIndex++) : null,
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.arrow_back_ios),
+                label: const Text('السابق'),
+                onPressed: _currentQuestionIndex > 0
+                    ? () => setState(() => _currentQuestionIndex--)
+                    : null,
+              ),
+              if (_currentQuestionIndex == _questions.length - 1)
+                ElevatedButton.icon(
+                  onPressed: () {
+                     showDialog(context: context, builder: (context) => AlertDialog(
+                       title: const Text('تسليم الاختبار'),
+                       content: const Text('هل أنت متأكد أنك تريد إنهاء وتسليم الاختبار؟'),
+                       actions: [
+                         TextButton(onPressed: ()=>Navigator.pop(context), child: const Text('لا')),
+                         ElevatedButton(onPressed: _submitQuiz, child: const Text('نعم، قم بالتسليم')),
+                       ],
+                     ));
+                  },
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('تسليم الاختبار'),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                )
+              else 
+                 Container(),
+
+              TextButton.icon(
+                label: const Text('التالي'),
+                icon: const Icon(Icons.arrow_forward_ios),
+                onPressed: _currentQuestionIndex < _questions.length - 1
+                    ? () => setState(() => _currentQuestionIndex++)
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     );

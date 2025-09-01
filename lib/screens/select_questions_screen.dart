@@ -23,7 +23,7 @@ class SelectQuestionsScreen extends StatefulWidget {
 
 class _SelectQuestionsScreenState extends State<SelectQuestionsScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  
+
   // قائمة لتخزين معرفات الأسئلة المختارة
   final List<String> _selectedQuestionIds = [];
   bool _isLoading = true;
@@ -38,14 +38,18 @@ class _SelectQuestionsScreenState extends State<SelectQuestionsScreen> {
   Future<void> _loadInitialData() async {
     // جلب الأسئلة المختارة مسبقًا في هذا الاختبار
     final quizDoc = await _firestore
-        .collection('Classes').doc(widget.classId)
-        .collection('Units').doc(widget.unitId)
-        .collection('Lessons').doc(widget.lessonId)
-        .collection('Quizzes').doc(widget.quizId)
+        .collection('Classes')
+        .doc(widget.classId)
+        .collection('Units')
+        .doc(widget.unitId)
+        .collection('Lessons')
+        .doc(widget.lessonId)
+        .collection('Quizzes')
+        .doc(widget.quizId)
         .get();
 
     final existingIds = List<String>.from(quizDoc.data()?['questionIds'] ?? []);
-    
+
     setState(() {
       _selectedQuestionIds.addAll(existingIds);
       _isLoading = false;
@@ -57,22 +61,32 @@ class _SelectQuestionsScreenState extends State<SelectQuestionsScreen> {
     setState(() => _isLoading = true);
     try {
       await _firestore
-          .collection('Classes').doc(widget.classId)
-          .collection('Units').doc(widget.unitId)
-          .collection('Lessons').doc(widget.lessonId)
-          .collection('Quizzes').doc(widget.quizId)
+          .collection('Classes')
+          .doc(widget.classId)
+          .collection('Units')
+          .doc(widget.unitId)
+          .collection('Lessons')
+          .doc(widget.lessonId)
+          .collection('Quizzes')
+          .doc(widget.quizId)
           .update({'questionIds': _selectedQuestionIds});
-      
-      if(mounted) {
+
+      if (mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تم حفظ الأسئلة بنجاح'), backgroundColor: Colors.green),
+          const SnackBar(
+            content: Text('تم حفظ الأسئلة بنجاح'),
+            backgroundColor: Colors.green,
+          ),
         );
       }
     } catch (e) {
-      if(mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('حدث خطأ: ${e.toString()}'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text('حدث خطأ: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -88,16 +102,17 @@ class _SelectQuestionsScreenState extends State<SelectQuestionsScreen> {
           IconButton(
             icon: const Icon(Icons.save),
             onPressed: _saveSelectedQuestions,
-          )
+          ),
         ],
       ),
-      body: _isLoading 
+      body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : StreamBuilder<QuerySnapshot>(
               stream: _firestore.collection('Questions').snapshots(),
               builder: (context, snapshot) {
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                
+                if (!snapshot.hasData)
+                  return const Center(child: CircularProgressIndicator());
+
                 final allQuestions = snapshot.data!.docs;
 
                 return ListView.builder(
@@ -105,7 +120,9 @@ class _SelectQuestionsScreenState extends State<SelectQuestionsScreen> {
                   itemBuilder: (context, index) {
                     final questionDoc = allQuestions[index];
                     final questionId = questionDoc.id;
-                    final isSelected = _selectedQuestionIds.contains(questionId);
+                    final isSelected = _selectedQuestionIds.contains(
+                      questionId,
+                    );
 
                     return CheckboxListTile(
                       title: Text(questionDoc['questionText']),

@@ -30,7 +30,9 @@ class ResultsScreen extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               '$score / $totalQuestions',
-              style: Theme.of(context).textTheme.displayMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: Theme.of(
+                context,
+              ).textTheme.displayMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 40),
             ElevatedButton(
